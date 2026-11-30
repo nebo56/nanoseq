@@ -10,7 +10,10 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "protocol"],
+            "required": [
+                "input",
+                "protocol"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -497,6 +500,85 @@
                     "help_text": "By default, parameters set as _hidden_ in the schema are not shown on the command line when a user runs with `--help`. Specifying this option will tell the pipeline to show all parameters."
                 }
             }
+        },
+        "contract_outputs": {
+            "title": "Contract outputs and Flow options",
+            "type": "object",
+            "fa_icon": "fas fa-check-double",
+            "description": "Strand-specific bigWigs, polyA sites and per-sample QC with qc_pass.",
+            "properties": {
+                "fasta": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Genome FASTA for Flow-style samplesheets (sample,fastq_1).",
+                    "fa_icon": "far fa-file-code"
+                },
+                "gtf": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "GTF for Flow-style samplesheets (sample,fastq_1).",
+                    "fa_icon": "far fa-file-code"
+                },
+                "skip_contract_outputs": {
+                    "type": "boolean",
+                    "description": "Skip strand-specific bigWigs, polyA sites and qc_summary.tsv.",
+                    "fa_icon": "fas fa-fast-forward"
+                },
+                "bigwig_raw": {
+                    "type": "boolean",
+                    "description": "Write raw coverage instead of CPM in the strand-specific bigWigs."
+                },
+                "pas_require_polya": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": [
+                        "auto",
+                        "true",
+                        "false"
+                    ],
+                    "description": "Use only reads with a polyA tail for polyA sites (auto: cDNA yes, directRNA no)."
+                },
+                "pas_cluster_dist": {
+                    "type": "integer",
+                    "default": 24,
+                    "description": "Max gap (nt) between read 3' ends in one polyA site."
+                },
+                "pas_min_reads": {
+                    "type": "integer",
+                    "default": 5,
+                    "description": "Min reads per polyA site summed over samples."
+                },
+                "qc_min_mapped_reads": {
+                    "type": "integer",
+                    "default": 250000,
+                    "description": "qc_pass: min uniquely mapped reads (MAPQ>=10)."
+                },
+                "qc_min_pct_mapped": {
+                    "type": "number",
+                    "default": 60,
+                    "description": "qc_pass: min % mapped."
+                },
+                "qc_min_strand_specificity": {
+                    "type": "number",
+                    "default": 0.9,
+                    "description": "qc_pass: min strand specificity."
+                },
+                "qc_min_genes": {
+                    "type": "integer",
+                    "default": 5000,
+                    "description": "qc_pass: min genes detected (bambu)."
+                },
+                "qc_min_pct_exonic": {
+                    "type": "number",
+                    "default": 50,
+                    "description": "qc_pass: min % exonic aligned bases."
+                },
+                "qc_max_pct_rrna": {
+                    "type": "number",
+                    "default": 20,
+                    "description": "qc_pass: max % rRNA reads."
+                }
+            }
         }
     },
     "allOf": [
@@ -535,6 +617,9 @@
         },
         {
             "$ref": "#/definitions/generic_options"
+        },
+        {
+            "$ref": "#/definitions/contract_outputs"
         }
     ]
 }

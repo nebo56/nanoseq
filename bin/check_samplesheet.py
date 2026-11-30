@@ -14,7 +14,30 @@ def parse_args(args=None):
     parser.add_argument("FILE_IN", help="Input samplesheet file.")
     parser.add_argument("UPDATED_PATH", help="Input path for test_nobc_nodx_rnamod")
     parser.add_argument("FILE_OUT", help="Output file.")
+    parser.add_argument("--fasta", default="", help="Genome FASTA for Flow-style samplesheets (sample,fastq_1)")
+    parser.add_argument("--gtf", default="", help="GTF for Flow-style samplesheets (sample,fastq_1)")
     return parser.parse_args(args)
+
+
+def convert_flow_samplesheet(file_in, file_out, fasta, gtf):
+    """Flow writes 'sample,fastq_1[,...]'; one genome for all samples comes from --fasta/--gtf."""
+    import csv
+
+    if not fasta:
+        print_error("Flow-style samplesheet (sample,fastq_1) needs --fasta")
+    seen = set()
+    with open(file_in, newline="") as fin, open(file_out, "w") as fout:
+        fout.write(",".join(["sample", "barcode", "input_file", "fasta", "gtf", "is_transcripts", "nanopolish_fast5"]) + "\n")
+        for row in csv.DictReader(fin):
+            name, fq = (row.get("sample") or "").strip(), (row.get("fastq_1") or "").strip()
+            if not name or " " in name:
+                print_error("Sample name missing or contains spaces!", "Line", str(row))
+            if name in seen:
+                print_error("Sample name used twice!", "Line", str(row))
+            seen.add(name)
+            if not (fq.endswith(".fastq.gz") or fq.endswith(".fq.gz") or fq.endswith(".bam")):
+                print_error("fastq_1 must end with .fastq.gz, .fq.gz or .bam!", "Line", str(row))
+            fout.write(",".join([name, "", fq, fasta, gtf, "0", ""]) + "\n")
 
 
 def make_dir(path):
@@ -217,7 +240,12 @@ def check_samplesheet(file_in, updated_path, file_out):
 
 def main(args=None):
     args = parse_args(args)
-    check_samplesheet(args.FILE_IN, args.UPDATED_PATH, args.FILE_OUT)
+    with open(args.FILE_IN) as fh:
+        header = fh.readline().strip().split(",")
+    if "fastq_1" in header and "sample" in header:
+        convert_flow_samplesheet(args.FILE_IN, args.FILE_OUT, args.fasta, args.gtf)
+    else:
+        check_samplesheet(args.FILE_IN, args.UPDATED_PATH, args.FILE_OUT)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,291 @@
+{
+    "inputs": [
+        {
+            "name": "Sample options",
+            "description": "ONT long-read RNA samples (one basecalled FASTQ per sample). All samples in one run must share the same library protocol.",
+            "advanced": false,
+            "params": {
+                "input": {
+                    "name": "Samples",
+                    "description": "The samples to process.",
+                    "required": true,
+                    "type": "csv",
+                    "takes_samples": true,
+                    "sample_types": [
+                        "RNA-Seq"
+                    ],
+                    "columns": [
+                        {
+                            "name": "sample",
+                            "type": "string",
+                            "from_sample": "name",
+                            "required": true,
+                            "render": false
+                        },
+                        {
+                            "name": "fastq_1",
+                            "type": "data",
+                            "from_sample": 1,
+                            "required": true,
+                            "render": false
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Library protocol",
+            "description": "How the ONT library was made. Run direct RNA and cDNA samples as separate executions.",
+            "advanced": false,
+            "params": {
+                "protocol": {
+                    "name": "Protocol",
+                    "description": "directRNA for direct RNA (SQK-RNA00x); cDNA for direct cDNA and PCR-cDNA.",
+                    "type": "string",
+                    "required": true,
+                    "valid": [
+                        "directRNA",
+                        "cDNA"
+                    ],
+                    "default": "cDNA"
+                },
+                "stranded": {
+                    "name": "Stranded cDNA",
+                    "description": "Set for stranded cDNA kits where reads are in RNA orientation. Leave off for standard direct cDNA and PCR-cDNA (strand is then taken from splice motifs and polyA tails).",
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        {
+            "name": "Genome options",
+            "description": "The genome being aligned to (GRCh38 FASTA and matching GTF).",
+            "advanced": false,
+            "from_execution": true,
+            "params": {
+                "fasta": {
+                    "name": "FASTA",
+                    "type": "data",
+                    "pattern": "^\\S+\\.fn?a(sta)?$",
+                    "required": true,
+                    "execution_output": {
+                        "process": null,
+                        "pattern": "^\\S+\\.fn?a(sta)?$"
+                    },
+                    "description": "An uncompressed genome FASTA file."
+                },
+                "gtf": {
+                    "name": "GTF",
+                    "type": "data",
+                    "pattern": "^\\S+\\.gtf(\\.gz)?$",
+                    "required": true,
+                    "execution_output": {
+                        "process": null,
+                        "pattern": "^\\S+\\.gtf(\\.gz)?$"
+                    },
+                    "description": "An annotation for the genome, with gene_type or gene_biotype attributes (GENCODE or Ensembl)."
+                }
+            }
+        },
+        {
+            "name": "Settings",
+            "description": "Quantification and outputs.",
+            "advanced": false,
+            "params": {
+                "quantification_method": {
+                    "name": "Quantification",
+                    "description": "Isoform discovery and quantification tool.",
+                    "type": "string",
+                    "valid": [
+                        "bambu",
+                        "stringtie2"
+                    ],
+                    "default": "bambu"
+                },
+                "bigwig_raw": {
+                    "name": "Raw bigWig coverage",
+                    "description": "Write raw read coverage instead of CPM (per million uniquely mapped reads).",
+                    "type": "boolean",
+                    "default": false
+                },
+                "pas_require_polya": {
+                    "name": "PolyA sites: require polyA tail",
+                    "description": "auto = only reads with a polyA tail give a site for cDNA, all reads for direct RNA.",
+                    "type": "string",
+                    "valid": [
+                        "auto",
+                        "true",
+                        "false"
+                    ],
+                    "default": "auto"
+                },
+                "pas_cluster_dist": {
+                    "name": "PolyA sites: cluster distance",
+                    "description": "Max gap (nt) between read 3' ends merged into one polyA site.",
+                    "type": "number",
+                    "default": 24
+                },
+                "pas_min_reads": {
+                    "name": "PolyA sites: min reads",
+                    "description": "Min reads per polyA site summed over all samples.",
+                    "type": "number",
+                    "default": 5
+                }
+            }
+        },
+        {
+            "name": "QC thresholds",
+            "description": "A sample gets qc_pass = true only if all thresholds are met.",
+            "advanced": true,
+            "params": {
+                "qc_min_mapped_reads": {
+                    "name": "Min uniquely mapped reads",
+                    "description": "Primary alignments with MAPQ >= 10.",
+                    "type": "number",
+                    "default": 250000
+                },
+                "qc_min_pct_mapped": {
+                    "name": "Min % mapped",
+                    "description": "Mapped primary reads as % of all reads.",
+                    "type": "number",
+                    "default": 60
+                },
+                "qc_min_strand_specificity": {
+                    "name": "Min strand specificity",
+                    "description": "Fraction of strand-assigned exonic reads on the annotated gene strand.",
+                    "type": "number",
+                    "default": 0.9
+                },
+                "qc_min_genes": {
+                    "name": "Min genes detected",
+                    "description": "Genes with at least one read (bambu).",
+                    "type": "number",
+                    "default": 5000
+                },
+                "qc_min_pct_exonic": {
+                    "name": "Min % exonic bases",
+                    "description": "Aligned bases in annotated exons.",
+                    "type": "number",
+                    "default": 50
+                },
+                "qc_max_pct_rrna": {
+                    "name": "Max % rRNA",
+                    "description": "Mapped reads overlapping rRNA genes.",
+                    "type": "number",
+                    "default": 20
+                }
+            }
+        },
+        {
+            "name": "Fixed options",
+            "description": "Steps not used for public basecalled FASTQ.",
+            "advanced": true,
+            "params": {
+                "skip_demultiplexing": {
+                    "type": "hidden",
+                    "default": "true"
+                },
+                "skip_modification_analysis": {
+                    "type": "hidden",
+                    "default": "true"
+                },
+                "skip_differential_analysis": {
+                    "type": "hidden",
+                    "default": "true"
+                },
+                "skip_fusion_analysis": {
+                    "type": "hidden",
+                    "default": "true"
+                },
+                "skip_bigbed": {
+                    "type": "hidden",
+                    "default": "true"
+                },
+                "aligner": {
+                    "type": "hidden",
+                    "default": "minimap2"
+                }
+            }
+        }
+    ],
+    "outputs": [
+        {
+            "name": "QC summary",
+            "description": "One row per sample: reads, % mapped / uniquely mapped, read length N50, exonic/intronic/intergenic bases, % rRNA, genes detected, strand specificity, polyA tail %, reads in polyA sites, qc_pass and qc_notes.",
+            "filetype": "qc_summary.tsv",
+            "process": "ONT_QC_SUMMARY"
+        },
+        {
+            "name": "Aligned reads",
+            "description": "Coordinate-sorted minimap2 genome alignments.",
+            "filetype": "sorted.bam",
+            "process": "SAMTOOLS_SORT"
+        },
+        {
+            "name": "Aligned reads index",
+            "description": "BAM index.",
+            "filetype": "bai",
+            "process": "SAMTOOLS_INDEX"
+        },
+        {
+            "name": "Strand-specific bigWigs",
+            "description": "Coverage per transcript strand (<sample>.plus / <sample>.minus), CPM unless raw was chosen.",
+            "filetype": "bigWig",
+            "process": "UCSC_BEDGRAPHTOBIGWIG_STRAND"
+        },
+        {
+            "name": "Unstranded bigWig",
+            "description": "nanoseq's original unstranded coverage.",
+            "filetype": "bigWig",
+            "process": "UCSC_BEDGRAPHTOBIGWIG"
+        },
+        {
+            "name": "PolyA site clusters",
+            "description": "polyA sites from read 3' ends with gene, region (terminal_exon/exon/intron/downstream/intergenic) and internal priming flag.",
+            "filetype": "bed",
+            "process": "ONT_PAS_CLUSTER"
+        },
+        {
+            "name": "PolyA site counts",
+            "description": "polyA site x sample read counts.",
+            "filetype": "pas_counts.tsv",
+            "process": "ONT_PAS_CLUSTER"
+        },
+        {
+            "name": "Per-sample strand and QC metrics",
+            "description": "JSON QC per sample and read 3' end positions.",
+            "filetype": "json",
+            "process": "ONT_STRAND_QC"
+        },
+        {
+            "name": "Gene counts",
+            "description": "bambu gene counts (genes x samples).",
+            "filetype": "counts_gene.txt",
+            "process": "BAMBU"
+        },
+        {
+            "name": "Transcript counts",
+            "description": "bambu transcript (isoform) counts, incl. novel isoforms.",
+            "filetype": "counts_transcript.txt",
+            "process": "BAMBU"
+        },
+        {
+            "name": "Extended annotation",
+            "description": "bambu GTF with novel isoforms.",
+            "filetype": "gtf",
+            "process": "BAMBU"
+        },
+        {
+            "name": "Read QC",
+            "description": "NanoPlot read length / quality reports.",
+            "filetype": "html",
+            "process": "NANOPLOT"
+        },
+        {
+            "name": "MultiQC report",
+            "description": "Combined QC report.",
+            "filetype": "html",
+            "process": "MULTIQC"
+        }
+    ]
+}
