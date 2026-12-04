@@ -122,7 +122,7 @@ def main():
         rows.append(row)
 
     with open(a.out, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()), delimiter="\t")
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()), delimiter="\t", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     npass = sum(r["qc_pass"] == "true" for r in rows)
