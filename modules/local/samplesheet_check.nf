@@ -24,7 +24,9 @@ process SAMPLESHEET_CHECK {
     check_samplesheet.py \\
         $samplesheet \\
         $updated_path \\
-        samplesheet.valid.csv
+        samplesheet.valid.csv \\
+        ${params.fasta ? "--fasta ${params.fasta}" : ''} \\
+        ${params.gtf ? "--gtf ${params.gtf}" : ''}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
